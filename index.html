@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        html,body {
+            min-height: 800px
+        }
+
+        body {
+            background-color: #667fea;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .cc-app {
+            background-color: white;
+            padding: 40px;
+            border-radius: 20px;
+            width: 450px;
+            max-width: 450px;
+        }
+
+        h1 {
+            margin-bottom: 30px;
+            text-align: center;
+            color: #333333;
+            font-size: 28px;
+        }
+
+        .cc-field {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555555;
+            font-size: 14px;
+        }
+
+        input,select {
+            width: 370px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: 2px solid #e1e1e1;
+            font-size: 16px;
+        }
+
+        .cc-pair-row select {
+            width: 188px;
+            max-width: 188px;
+        }
+
+
+
+        .cc-pair-row {
+            display: flex;
+            gap: 15px;
+        }
+
+        .cc-swap-wrap {
+            display: flex;
+            justify-content: center;
+        }
+
+        .cc-swap-wrap button {
+            background-color: #667fea;
+            width: 45px;
+            height: 45px;
+            border-radius: 30px;
+            border: 0;
+            font-size: 20px;
+            color: white;
+            transition: transform 0.3s ease;
+        }
+
+        .cc-swap-wrap button:hover {
+            transform: rotate(180deg);
+        }
+
+        .cc-submit {
+            width: 100%;
+            padding: 14px;
+            background-color: #667fea;
+            border: none;
+            margin-top: 20px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+        }
+
+        .cc-output {
+            margin-top: 25px;
+            padding: 20px;
+            background-color: #f6f7ff;
+            border-left: 4px solid #667fea;
+            border-radius: 12px;
+            display: none;
+        }
+
+        .cc-output.is-visible {
+            display: block;
+        }
+
+        .cc-alert {
+            color: red;
+            display: none;
+        }
+
+        .cc-alert.is-visible {
+            display: block;
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <div class="cc-app">
+        <h1>Currency Converter</h1>
+        <div class="cc-field">
+            <label for="cc-amount">Amount</label>
+            <input type="number" id="cc-amount">
+        </div>
+
+        <div class="cc-pair-row">
+            <div class="cc-field">
+                <label for="cc-from">From</label>
+                <select name="fromCurrency" id="cc-from">
+                    <option value="USD">USD - US Dollar</option>
+                    <option value="EUR">EUR - Euro</option>
+                    <option value="GBP">GBP - British Pound</option>
+                    <option value="INR">INR - Indian Rupee</option>
+                    <option value="JPY">JPY - Japanese Yen</option>
+                </select>
+            </div>
+            <div class="cc-field">
+                <label for="cc-to">To</label>
+                <select name="toCurrency" id="cc-to">
+                    <option value="USD">USD - US Dollar</option>
+                    <option value="EUR">EUR - Euro</option>
+                    <option value="GBP">GBP - British Pound</option>
+                    <option value="INR" selected>INR - Indian Rupee</option>
+                    <option value="JPY">JPY - Japanese Yen</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="cc-swap-wrap">
+            <button id="cc-swap-btn">⇅</button>
+        </div>
+
+        <button class="cc-submit" id="cc-convert-btn">Convert</button>
+        <div class="cc-alert" id="cc-error-msg"></div>
+
+        <div class="cc-output" id="cc-result-panel">
+            <div class="cc-output-title" id="cc-result-label">Converted Amount</div>
+            <div class="cc-output-amount" id="cc-result-value">0.00</div>
+            <div class="cc-output-rate" id="cc-rate-info"></div>
+        </div>
+    </div>
+
+
+
+    <script>
+        const exchangeRates = {
+            USD: 1,
+            EUR: 0.92,
+            GBP: 0.79,
+            INR: 93.25,
+            JPY: 149.50,
+        };
+
+        const currencySymbols = {
+            USD: 'USD',
+            EUR: 'EUR',
+            GBP: 'GBP',
+            INR: 'INR',
+            JPY: 'JPY',
+        }
+
+        const amountInput = document.querySelector('#cc-amount')
+        const fromCurrency = document.querySelector('#cc-from')
+        const toCurrency = document.querySelector('#cc-to')
+        const swapBtn = document.querySelector('#cc-swap-btn')
+        const convertBtn = document.querySelector('#cc-convert-btn')
+        const result = document.querySelector('#cc-result-panel')
+        const resultValue = document.querySelector('#cc-result-value')
+        const rateInfo = document.querySelector('#cc-rate-info')
+        const error = document.querySelector('#cc-error-msg')
+        function convertCurrency() {
+            const amount = parseFloat(amountInput.value)
+            const from = fromCurrency.value
+            const to = toCurrency.value
+            error.classList.remove('is-visible')
+            error.textContent = ""
+            if (isNaN(amount) || amount < 0) {
+                error.textContent = "Please enteramount"
+                error.classList.add('is-visible')
+                return
+            }
+
+            const amountInUSD = amount / exchangeRates[from]
+            const convertedAmount = amountInUSD * exchangeRates[to]
+            const conversionRate = exchangeRates[to] / exchangeRates[from]
+            resultValue.textContent = `${currencySymbols[to]} ${convertedAmount}`
+            rateInfo.textContent = `1 ${from} = ${conversionRate} ${to}`
+            result.classList.add('is-visible')
+        }
+
+        function swapCurrencies() {
+            const temp = fromCurrency.value;
+            fromCurrency.value = toCurrency.value;
+            toCurrency.value = temp;
+            convertCurrency()
+        }
+
+        convertBtn.addEventListener('click', convertCurrency)
+        swapBtn.addEventListener('click', swapCurrencies)
+        amountInput.addEventListener('input', convertCurrency)
+    </script>
+</body>
+</html>
